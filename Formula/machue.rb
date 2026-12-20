@@ -1,9 +1,10 @@
 class Machue < Formula
   desc "Control Philips Hue lights from the terminal"
   homepage "https://github.com/compilererrors/MacHue"
-  url "https://github.com/compilererrors/MacHue/archive/1d173c4c6b7a9ebc5f1fa9b52326fc376145f50c.tar.gz"
+  url "https://github.com/compilererrors/MacHue/releases/download/v0.1.0/machue-0.1.0.tar.gz"
   version "0.1.0"
-  sha256 "c04cd9652099f63ccff16b3ec4db77844963bf4723506b1819e67e26962a93a8"
+  revision 1
+  sha256 "da6549fdaa5a65c359bb9fda1d4548df388f82537267c38ceeb88be294c432f4"
 
   depends_on "python@3.14"
 
