@@ -1,0 +1,59 @@
+name: Update Homebrew packages
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/update.yml"]
+
+concurrency:
+  group: update-packages
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main' && github.repository == 'compilererrors/homebrew-tap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Test release validation
+        run: python3 -B scripts/test_update.py
+      - name: Verify published assets
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/update.py --write
+      - name: Publish verified packages
+        if: always() && !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          files=(Casks/{mymole,rune,storebench}.rb Formula/{razecli,machue,lenovokeyb}.rb)
+          git diff --quiet -- "${files[@]}" && exit 0
+          git diff --check
+          git diff --unified=0 -- "${files[@]}" | python3 -B scripts/check_diff.py
+          for file in "${files[@]}"; do ruby -c "$file"; done
+          git add -- "${files[@]}"
+          git diff --cached --unified=0 | python3 -B scripts/check_diff.py
+          export GIT_AUTHOR_NAME='github-actions[bot]'
+          export GIT_AUTHOR_EMAIL='41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_COMMITTER_NAME="$GIT_AUTHOR_NAME" GIT_COMMITTER_EMAIL="$GIT_AUTHOR_EMAIL"
+          message='Update verified Homebrew releases'
+          test "$(git var GIT_AUTHOR_IDENT | cut -d '>' -f1)" = "$GIT_AUTHOR_NAME <$GIT_AUTHOR_EMAIL"
+          git commit -m "$message"
+          test "$(git log -1 --format=%B)" = "$message"
+          test "$(git log -1 --format='%an <%ae>')" = "$GIT_AUTHOR_NAME <$GIT_AUTHOR_EMAIL>"
+          git show --format= --unified=0 HEAD | python3 -B scripts/check_diff.py
+          gh auth setup-git
+          git push origin HEAD:refs/heads/main

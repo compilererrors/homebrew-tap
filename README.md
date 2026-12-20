@@ -60,4 +60,12 @@ Run `lenovokeyb --help` to review the available commands.
 
 Run `brew update` to refresh package definitions. Use `brew upgrade --cask compilererrors/tap/mymole` for a Mac app or `brew upgrade compilererrors/tap/machue` for a command-line tool, replacing the name with the package you installed.
 
-MacHue and lenovokeyb use pinned source snapshots. The other packages use versioned GitHub releases. Homebrew verifies the SHA-256 checksum of each download.
+Homebrew verifies the SHA-256 checksum of each download.
+
+## How package updates work
+
+GitHub Actions checks the latest stable release of each project every 30 minutes. To check sooner, run **Update Homebrew packages** from the Actions tab. Updates require an immutable release. The workflow verifies each download against the size and SHA-256 digest published by GitHub. Missing files, conflicting checksums and downgrades fail the check. Other verified packages can still update.
+
+Mac apps use tags such as `v1.2-build34` with a ZIP matching the cask URL. RazeCLI uses a tag such as `v1.2.3` with both standalone macOS binaries. MacHue and lenovokeyb use the same tag format with a source package named `machue-1.2.3.tar.gz` or `lenovokeyb-1.2.3.tar.gz`.
+
+Run `python3 -B scripts/test_update.py` for offline tests or `python3 -B scripts/update.py` to check GitHub without writing files. The live check requires GitHub CLI, Python 3.10 or later and Ruby.
