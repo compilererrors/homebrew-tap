@@ -20,7 +20,7 @@ on:
         required: true
 
 concurrency:
-  group: update-packages
+  group: update-packages-${{ github.actor_id }}-${{ github.triggering_actor }}
   queue: max
 
 permissions:
@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   update:
-    if: github.ref == 'refs/heads/main' && github.repository == 'compilererrors/homebrew-tap'
+    if: github.actor_id == github.repository_owner_id && github.triggering_actor == github.repository_owner && (github.ref == 'refs/heads/main' && github.repository == 'compilererrors/homebrew-tap')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
