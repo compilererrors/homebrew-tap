@@ -64,12 +64,12 @@ Homebrew verifies the SHA-256 checksum of each download.
 
 ## How package updates work
 
-A release publisher starts **Update Homebrew packages** for one project and one tag after publishing. The workflow accepts only stable, immutable releases. It verifies the asset size and SHA-256 digest before updating the selected package. Repeating the same request creates no commit.
+The release scripts update one package as soon as its stable, immutable release is published. On the release machine, keep a trusted checkout of this tap next to the app checkout, or set `HOMEBREW_TAP_DIR` to its location. The publisher uses your local Git identity and the GitHub CLI session of a repository admin. It checks the asset size, SHA-256 digest and package diff in a temporary copy of the latest `main`.
 
-To retry a failed update or handle a release published outside the release tools, select the project and its exact tag in the Actions tab. For example, to retry a Rune release using GitHub CLI, substitute its tag in the following command.
+To retry an update or handle a release published separately, run the following command from the tap checkout with the exact project and tag. An up-to-date package creates no commit. The manual **Verify Homebrew package** workflow in Actions only checks a release.
 
 ```sh
-gh workflow run update.yml --repo compilererrors/homebrew-tap --ref main -f project=Rune -f tag=v1.2-build34
+python3 -I -B scripts/update.py --project Rune --tag v1.2-build34 --publish
 ```
 
 Mac apps use tags such as `v1.2-build34` with a ZIP matching the cask URL. RazeCLI uses a tag such as `v1.2.3` with both standalone macOS binaries. MacHue and lenovokeyb use the same tag format with a source package named `machue-1.2.3.tar.gz` or `lenovokeyb-1.2.3.tar.gz`.
