@@ -1,16 +1,27 @@
 name: Update Homebrew packages
 
 on:
-  schedule:
-    - cron: "13,43 * * * *"
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["scripts/**", ".github/workflows/update.yml"]
+    inputs:
+      project:
+        description: Published project
+        type: choice
+        required: true
+        options:
+          - MyMole
+          - Rune
+          - Storebench
+          - RazeCLI
+          - MacHue
+          - lenovo-enhanced-keyboard-mac-tools
+      tag:
+        description: Published release tag
+        type: string
+        required: true
 
 concurrency:
   group: update-packages
-  cancel-in-progress: false
+  queue: max
 
 permissions:
   contents: write
@@ -25,25 +36,23 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Test release validation
-        run: python3 -B scripts/test_update.py
-      - name: Verify published assets
-        id: verify
+      - name: Verify the selected release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -B scripts/update.py --write
+          PROJECT: ${{ inputs.project }}
+          TAG: ${{ inputs.tag }}
+        run: python3 -B scripts/update.py --project "$PROJECT" --tag "$TAG" --write
       - name: Publish verified packages
-        if: always() && !cancelled() && (steps.verify.outcome == 'success' || steps.verify.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          files=(Casks/{mymole,rune,storebench}.rb Formula/{razecli,machue,lenovokeyb}.rb)
-          git diff --quiet -- "${files[@]}" && exit 0
+          mapfile -t files < <(git diff --name-only)
+          if (( ${#files[@]} == 0 )); then exit 0; fi
+          test "${#files[@]}" -eq 1
           git diff --check
           git diff --unified=0 -- "${files[@]}" | python3 -B scripts/check_diff.py
-          for file in "${files[@]}"; do ruby -c "$file"; done
           git add -- "${files[@]}"
           git diff --cached --unified=0 | python3 -B scripts/check_diff.py
           export GIT_AUTHOR_NAME='github-actions[bot]'

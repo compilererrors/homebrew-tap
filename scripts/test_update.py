@@ -62,6 +62,24 @@ class UpdateTests(unittest.TestCase):
         self.assertEqual(update.update("MacHue", text, first), text)
         self.assertNotIn("revision", update.update("MacHue", text, second))
 
+    @patch("update.subprocess.check_output")
+    def test_only_requested_release(self, query):
+        import json
+        tag = self.rel["tag_name"]
+        query.return_value = json.dumps(self.rel)
+        self.assertEqual(update.published("MyMole", tag), self.rel)
+        query.assert_called_once()
+        self.assertTrue(query.call_args.args[0][-1].endswith(f"/MyMole/releases/tags/{tag}"))
+        with self.assertRaises(ValueError):
+            update.published("MyMole", "v99.1-build778")
+
+    @patch("update.subprocess.check_output")
+    def test_bad_tag_does_not_send_a_request(self, query):
+        for tag in ("", "main", "v1.0", "v1.0-build2?other"):
+            with self.assertRaises(ValueError):
+                update.published("Rune", tag)
+        query.assert_not_called()
+
     def test_bad_download(self):
         response = io.BytesIO(b"x")
         response.url = "https://example.invalid/asset"

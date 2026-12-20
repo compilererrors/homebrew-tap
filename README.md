@@ -64,8 +64,14 @@ Homebrew verifies the SHA-256 checksum of each download.
 
 ## How package updates work
 
-GitHub Actions checks the latest stable release of each project every 30 minutes. To check sooner, run **Update Homebrew packages** from the Actions tab. Updates require an immutable release. The workflow verifies each download against the size and SHA-256 digest published by GitHub. Missing files, conflicting checksums and downgrades fail the check. Other verified packages can still update.
+A release publisher starts **Update Homebrew packages** for one project and one tag after publishing. The workflow accepts only stable, immutable releases. It verifies the asset size and SHA-256 digest before updating the selected package. Repeating the same request creates no commit.
+
+To retry a failed update or handle a release published outside the release tools, select the project and its exact tag in the Actions tab. For example, to retry a Rune release using GitHub CLI, substitute its tag in the following command.
+
+```sh
+gh workflow run update.yml --repo compilererrors/homebrew-tap --ref main -f project=Rune -f tag=v1.2-build34
+```
 
 Mac apps use tags such as `v1.2-build34` with a ZIP matching the cask URL. RazeCLI uses a tag such as `v1.2.3` with both standalone macOS binaries. MacHue and lenovokeyb use the same tag format with a source package named `machue-1.2.3.tar.gz` or `lenovokeyb-1.2.3.tar.gz`.
 
-Run `python3 -B scripts/test_update.py` for offline tests or `python3 -B scripts/update.py` to check GitHub without writing files. The live check requires GitHub CLI, Python 3.10 or later and Ruby.
+Run `python3 -B scripts/test_update.py` for offline tests or `python3 -B scripts/update.py --project Rune --tag v1.2-build34` with a published tag to check GitHub without writing files. The live check requires GitHub CLI, Python 3.10 or later and Ruby.
